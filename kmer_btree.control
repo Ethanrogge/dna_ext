@@ -1,0 +1,5 @@
+# dna extension
+comment = 'Kmer B-Tree - comparison functions and btree index for complex type'
+default_version = '1.0'
+module_pathname = '$libdir/dna_ext'
+relocatable = true
