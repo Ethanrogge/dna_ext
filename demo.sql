@@ -49,15 +49,21 @@ WHERE sequence::text ~ '[AT]{3,}';  -- 3 or more A's or T's in a row
 -- Test DNA utility functions
 SELECT 'DNA Utility Functions:' as demo;
 
--- Test dna_length
+-- Test length function
 SELECT 'Length of sequences:' as demo;
-SELECT name, sequence, dna_length(sequence) as length 
+SELECT name, sequence, length(sequence) as length 
 FROM dna_sequences 
-ORDER BY dna_length(sequence) DESC;
+ORDER BY length(sequence) DESC;
 
 -- Test dna_complement
 SELECT 'Complement of start codon ATG:' as demo;
 SELECT dna_complement('ATG'::dna) as complement;
+
+-- Test complement on all sequences
+SELECT 'Complement of all sequences:' as demo;
+SELECT name, sequence, dna_complement(sequence) as complement 
+FROM dna_sequences 
+ORDER BY id;
 
 -- Test dna_reverse
 SELECT 'Reverse of ATG:' as demo;
@@ -71,69 +77,68 @@ WHERE id <= 3;
 
 -- Test dna_gc_content
 SELECT 'GC content of sequences:' as demo;
-SELECT name, sequence, ROUND(dna_gc_content(sequence)::numeric, 4) as gc_content 
+SELECT name, sequence, ROUND(dna_gc_content(sequence)::numeric, 2) as gc_content_percent 
 FROM dna_sequences 
 ORDER BY dna_gc_content(sequence) DESC;
 
--- Test dna_count_nucleotide
-SELECT 'Count of A nucleotides:' as demo;
-SELECT name, sequence, dna_count_nucleotide(sequence, 'A') as count_a 
-FROM dna_sequences 
-ORDER BY dna_count_nucleotide(sequence, 'A') DESC;
-
--- Test dna_is_palindrome
-SELECT 'Check palindromic sequences:' as demo;
-SELECT name, sequence, dna_is_palindrome(sequence) as is_palindrome 
-FROM dna_sequences;
-
--- Test dna_find_subsequence
-SELECT 'Find ATG in sequences:' as demo;
-SELECT name, sequence, dna_find_subsequence(sequence, 'ATG'::dna) as atg_position 
-FROM dna_sequences 
-WHERE dna_find_subsequence(sequence, 'ATG'::dna) >= 0;
-
 -- Test generate_kmers
-SELECT 'Generate 3-mers from start codon:' as demo;
-SELECT generate_kmers('ATGCAT'::dna, 3) as kmers;
+SELECT 'Generate 3-mers from ATGCAT:' as demo;
+SELECT k.kmer 
+FROM generate_kmers('ATGCAT'::dna, 3) AS k(kmer);
 
--- Test dna_sliding_gc
-SELECT 'Sliding GC content (window=3):' as demo;
-SELECT name, dna_sliding_gc(sequence, 3) as sliding_gc 
-FROM dna_sequences 
-WHERE dna_length(sequence) >= 3 
-LIMIT 3;
+-- Test generate_kmers on sequences
+SELECT 'Generate 5-mers from beta-globin fragment:' as demo;
+SELECT k.kmer 
+FROM dna_sequences, generate_kmers(sequence, 5) AS k(kmer)
+WHERE name = 'Human Beta-globin fragment'
+LIMIT 10;
 
--- Test DNA operators
-SELECT 'DNA Operators:' as demo;
+-- Test kmer operations
+SELECT 'Kmer Operations:' as demo;
 
--- Test contains operator @>
-SELECT 'Sequences containing ATG:' as demo;
-SELECT name, sequence 
-FROM dna_sequences 
-WHERE sequence @> 'ATG'::dna;
+-- Test kmer equality
+SELECT 'Test kmer equality:' as demo;
+SELECT ('ATGCA'::kmer = 'ATGCA'::kmer) as equal, 
+       ('ATGCA'::kmer = 'GCTAT'::kmer) as not_equal;
 
--- Test equality
-SELECT 'Test equality:' as demo;
-SELECT ('ATG'::dna = 'ATG'::dna) as equal, 
-       ('ATG'::dna = 'TAA'::dna) as not_equal;
+-- Test starts_with operator
+SELECT 'Test starts_with (^@):' as demo;
+SELECT 'ATGCAT'::kmer ^@ 'ATG'::kmer as starts_with_ATG,
+       'ATGCAT'::kmer ^@ 'GCA'::kmer as starts_with_GCA;
 
--- Test comparison operators
-SELECT 'Comparison operators:' as demo;
-SELECT name, sequence 
-FROM dna_sequences 
-ORDER BY sequence 
-LIMIT 3;
+-- Test kmer length
+SELECT 'Test kmer length:' as demo;
+SELECT 'ATGCA'::kmer as kmer, length('ATGCA'::kmer) as length;
 
--- Test similarity operator
-SELECT 'Similarity between sequences:' as demo;
-SELECT a.name as seq1, b.name as seq2, 
-       ROUND((a.sequence ^@ b.sequence)::numeric, 4) as similarity 
-FROM dna_sequences a, dna_sequences b 
-WHERE a.id = 4 AND b.id = 5;
+-- Test qkmer with IUPAC codes
+SELECT 'Qkmer Operations:' as demo;
 
--- Test type conversion functions
-SELECT 'Type conversion:' as demo;
-SELECT dna_to_string('ATGC'::dna) as to_string,
-       string_to_dna('GCTA') as from_string;
+-- Test contains operator with pattern
+SELECT 'Test pattern matching with qkmer:' as demo;
+SELECT 'ANGTA'::qkmer @> 'AAGTA'::kmer as matches_with_A,
+       'ANGTA'::qkmer @> 'ACGTA'::kmer as matches_with_C,
+       'ANGTA'::qkmer @> 'AGGTA'::kmer as matches_with_G,
+       'ANGTA'::qkmer @> 'ATGTA'::kmer as matches_with_T,
+       'ANGTA'::qkmer @> 'ATGCA'::kmer as no_match;
+
+-- Test qkmer length
+SELECT 'Test qkmer length:' as demo;
+SELECT 'ANGTA'::qkmer as pattern, length('ANGTA'::qkmer) as length;
+
+-- K-mer counting example
+SELECT 'K-mer counting (5-mers from beta-globin):' as demo;
+SELECT k.kmer, count(*) as frequency
+FROM dna_sequences, generate_kmers(sequence, 5) AS k(kmer)
+WHERE name = 'Human Beta-globin fragment'
+GROUP BY k.kmer
+ORDER BY count(*) DESC, k.kmer
+LIMIT 10;
+
+-- Test B-Tree operators (comparison)
+SELECT 'Test kmer comparison operators:' as demo;
+SELECT 'AAAAA'::kmer < 'CCCCC'::kmer as less_than,
+       'TTTTT'::kmer > 'AAAAA'::kmer as greater_than,
+       'ATGCA'::kmer <= 'ATGCA'::kmer as less_equal,
+       'GCTAT'::kmer >= 'ATGCA'::kmer as greater_equal;
 
 SELECT 'Extension successfully installed and working!' as status;

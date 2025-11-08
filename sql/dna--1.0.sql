@@ -12,6 +12,22 @@ CREATE FUNCTION length(dna)
 RETURNS int AS 'MODULE_PATHNAME', 'dna_length'
 LANGUAGE C IMMUTABLE STRICT;
 
+CREATE FUNCTION dna_complement(dna)
+RETURNS dna AS 'MODULE_PATHNAME', 'dna_complement'
+LANGUAGE C IMMUTABLE STRICT;
+
+CREATE FUNCTION dna_reverse(dna)
+RETURNS dna AS 'MODULE_PATHNAME', 'dna_reverse'
+LANGUAGE C IMMUTABLE STRICT;
+
+CREATE FUNCTION dna_reverse_complement(dna)
+RETURNS dna AS 'MODULE_PATHNAME', 'dna_reverse_complement'
+LANGUAGE C IMMUTABLE STRICT;
+
+CREATE FUNCTION dna_gc_content(dna)
+RETURNS float8 AS 'MODULE_PATHNAME', 'dna_gc_content'
+LANGUAGE C IMMUTABLE STRICT;
+
 CREATE TYPE dna (
     INPUT = dna_in,
     OUTPUT = dna_out,
