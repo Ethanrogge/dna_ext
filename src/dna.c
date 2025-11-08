@@ -1,6 +1,7 @@
-#include "sequences.h"
+#include "postgres.h"
 #include "fmgr.h"
-#include "varatt.h"
+#include "access/htup_details.h"
+#include "sequences.h"
 #include "common.h"
 
 PG_MODULE_MAGIC;

@@ -3,7 +3,7 @@
 -- (merci gpt pour l'instant)
 
 -- Create the extension
-CREATE EXTENSION IF NOT EXISTS dna_ext;
+CREATE EXTENSION IF NOT EXISTS dna;
 
 -- Create a table for DNA sequences
 CREATE TABLE dna_sequences (

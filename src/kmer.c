@@ -1,3 +1,4 @@
+#include "postgres.h"
 #include "sequences.h"
 #include "fmgr.h"
 #include "common.h"
