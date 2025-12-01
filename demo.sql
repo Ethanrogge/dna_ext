@@ -152,9 +152,9 @@ DROP INDEX IF EXISTS k_spgist;
 CREATE INDEX k_spgist ON three_mers USING spgist (sequence);
 ANALYZE three_mers;
 
-SET client_min_messages = warning;
 SET enable_seqscan = off;
 
+EXPLAIN (COSTS OFF) SELECT * FROM three_mers WHERE sequence = 'GTT';
 SELECT 'Test spgist index equality:' as demo;
 SELECT * FROM three_mers WHERE sequence = 'GTT';
 
