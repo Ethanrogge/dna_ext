@@ -2,10 +2,12 @@
 #include "fmgr.h"
 #include "access/spgist.h"
 #include "utils/builtins.h"
+#include "utils/elog.h"
 #include "utils/varlena.h"
 #include "access/stratnum.h"
 #include "catalog/pg_type.h"
 #include <ctype.h>
+#include <stdio.h>
 
 #include "common.h"
 #include "sequences.h"
@@ -87,29 +89,30 @@ spgist_kmer_config(PG_FUNCTION_ARGS)
 Datum
 spgist_kmer_choose(PG_FUNCTION_ARGS)
 {
-    spgChooseIn  *in  = (spgChooseIn  *) PG_GETARG_POINTER(0);
+    spgChooseIn  *in  = (spgChooseIn *) PG_GETARG_POINTER(0);
     spgChooseOut *out = (spgChooseOut *) PG_GETARG_POINTER(1);
-
     int depth = in->level;
     const Kmer *kmer = (const Kmer *) DatumGetPointer(in->datum);
 
-    if (in->allTheSame || depth >= kmer->len)
+    if (in->allTheSame)
     {
         out->resultType = spgMatchNode;
-        out->result.matchNode.nodeN     = 0;
-        out->result.matchNode.levelAdd  = 0;
+        out->result.matchNode.nodeN    = 0;
+        out->result.matchNode.levelAdd = 1;
         out->result.matchNode.restDatum = in->datum;
         PG_RETURN_VOID();
     }
 
     out->resultType = spgMatchNode;
-    out->result.matchNode.nodeN     = kmer_base_at(kmer, depth);
+    if (depth < kmer->len)
+        out->result.matchNode.nodeN = kmer_base_at(kmer, depth);
+    else
+        out->result.matchNode.nodeN = 0;
+
     out->result.matchNode.levelAdd  = 0;
     out->result.matchNode.restDatum = in->datum;
-
     PG_RETURN_VOID();
 }
-
 
 /*
  * picksplit : lors d’un split de page, on répartit les k-mers
@@ -159,67 +162,81 @@ spgist_kmer_inner_consistent(PG_FUNCTION_ARGS)
 {
     spgInnerConsistentIn  *in  = (spgInnerConsistentIn *) PG_GETARG_POINTER(0);
     spgInnerConsistentOut *out = (spgInnerConsistentOut *) PG_GETARG_POINTER(1);
-
     int   depth = in->level;
-    uint8 mask  = 0x0F;      /* 4 bits : A,C,G,T */
+    uint8 mask  = 0x0F;  /* A,C,G,T */
 
     out->nNodes      = 0;
     out->nodeNumbers = (int *) palloc(sizeof(int) * 4);
-    out->levelAdds   = NULL;  /* on ne change pas la profondeur */
+    out->levelAdds   = NULL; /* par défaut: 0 pour tous */
 
-    /* Pas de condition : on explore tous les nœuds */
-    if (in->nkeys == 0)
+    /* Calcul du masque en fonction des clauses :
+       - Si la clause NE CONTRAINT PAS la position 'depth', on NE MODIFIE PAS le masque.
+       - Sinon, on restreint le masque. */
+    for (int i = 0; i < in->nkeys && mask; i++)
     {
-        out->nNodes      = 4;
-        out->nodeNumbers[0] = 0;
-        out->nodeNumbers[1] = 1;
-        out->nodeNumbers[2] = 2;
-        out->nodeNumbers[3] = 3;
-        PG_RETURN_VOID();
-    }
+        StrategyNumber strat   = in->scankeys[i].sk_strategy;
+        Datum          qdatum  = in->scankeys[i].sk_argument;
 
-    for (int i = 0; i < in->nkeys; i++)
-    {
-        StrategyNumber strat      = in->scankeys[i].sk_strategy;
-        Datum          queryDatum = in->scankeys[i].sk_argument;
-
-        if (strat == 1)               /* = */
+        if (strat == 1) /* '=' exact */
         {
-            const Kmer *queryKmer = (const Kmer *) DatumGetPointer(queryDatum);
-
-            if (depth >= queryKmer->len)
-            {
-                mask = 0;
-                break;
-            }
-            mask &= (1 << kmer_base_at(queryKmer, depth));
+            const Kmer *q = (const Kmer *) DatumGetPointer(qdatum);
+            if (q != NULL && depth < q->len)
+                mask &= (1 << kmer_base_at(q, depth));
+            /* sinon: pas de contrainte à cette profondeur */
         }
-        else if (strat == 2)          /* ^@ (préfixe) */
+        else if (strat == 2) /* '^@' préfixe */
         {
-            const Kmer *pref = (const Kmer *) DatumGetPointer(queryDatum);
-
-            if (depth < pref->len)
+            const Kmer *pref = (const Kmer *) DatumGetPointer(qdatum);
+            if (pref != NULL && depth < pref->len)
                 mask &= (1 << kmer_base_at(pref, depth));
+            /* sinon: pas de contrainte */
         }
-        else if (strat == 3)          /* qkmer @> kmer */
+        else if (strat == 3) /* '@>' motif IUPAC */
         {
-            const Qkmer *pat = (const Qkmer *) DatumGetPointer(queryDatum);
-
-            if (depth < pat->length)
+            const Qkmer *pat = (const Qkmer *) DatumGetPointer(qdatum);
+            if (pat != NULL && depth < pat->length)
                 mask &= iupac_mask_char(pat->data[depth]);
+            /* sinon: pas de contrainte */
         }
         else
         {
-            /* opérateur non supporté par l’index */
+            /* opérateur non supporté => aucune correspondance */
             mask = 0;
-            break;
         }
     }
 
-    for (int child = 0; child < 4; child++)
+    if (in->allTheSame)
     {
+        if (mask)
+        {
+            out->nNodes = in->nNodes;
+            out->nodeNumbers = (int *) palloc(sizeof(int) * out->nNodes);
+            out->levelAdds = (int *) palloc(sizeof(int) * out->nNodes);
+
+            for (int i = 0; i < out->nNodes; i++)
+            {
+                out->nodeNumbers[i] = i;
+                out->levelAdds[i] = 1;
+            }
+        }
+        else
+        {
+            out->nNodes = 0;
+            out->nodeNumbers = NULL;
+            out->levelAdds = NULL;
+        }
+        PG_RETURN_VOID();
+    }
+
+    /* Cas normal: explorer les enfants indiqués par le masque */
+    for (int child = 0; child < 4; child++)
         if (mask & (1 << child))
             out->nodeNumbers[out->nNodes++] = child;
+
+    if (out->nNodes == 0)
+    {
+        pfree(out->nodeNumbers);
+        out->nodeNumbers = NULL;
     }
 
     PG_RETURN_VOID();
@@ -235,7 +252,7 @@ spgist_kmer_leaf_consistent(PG_FUNCTION_ARGS)
     spgLeafConsistentIn  *in  = (spgLeafConsistentIn  *) PG_GETARG_POINTER(0);
     spgLeafConsistentOut *out = (spgLeafConsistentOut *) PG_GETARG_POINTER(1);
 
-    elog(WARNING, "leaf_consistent: nkeys=%d", in->nkeys);
+    //elog(WARNING, "leaf_consistent: nkeys=%d", in->nkeys);
 
     const Kmer *row;
     bool matches = true;

@@ -141,4 +141,27 @@ SELECT 'AAAAA'::kmer < 'CCCCC'::kmer as less_than,
        'ATGCA'::kmer <= 'ATGCA'::kmer as less_equal,
        'GCTAT'::kmer >= 'ATGCA'::kmer as greater_equal;
 
+CREATE TABLE IF NOT EXISTS three_mers (
+    id SERIAL PRIMARY KEY,
+    sequence kmer
+);
+
+INSERT INTO three_mers (sequence) SELECT k.kmer FROM dna_sequences, generate_kmers(sequence, 3) AS k(kmer);
+
+DROP INDEX IF EXISTS k_spgist;
+CREATE INDEX k_spgist ON three_mers USING spgist (sequence);
+ANALYZE three_mers;
+
+SET client_min_messages = warning;
+SET enable_seqscan = off;
+
+SELECT 'Test spgist index equality:' as demo;
+SELECT * FROM three_mers WHERE sequence = 'GTT';
+
+SELECT 'Test spgist index prefix:' as demo;
+SELECT * FROM three_mers WHERE sequence ^@ 'GT';
+
+SELECT 'Test spgist index pattern match:' as demo;
+SELECT * FROM three_mers WHERE 'GNC' @> sequence;
+
 SELECT 'Extension successfully installed and working!' as status;
