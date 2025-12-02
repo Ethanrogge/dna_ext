@@ -1,21 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-##############################################
-# Configurable parameters
-##############################################
-
 # ID SRA à télécharger
 SRA_ID="SRR2584863"
 
-# Utilisateur Linux qui possède le home (à adapter si besoin)
 LINUX_USER="${SUDO_USER:-$USER}"
 
 # Répertoire où stocker les données FASTQ/texte
 DATA_DIR="/home/${LINUX_USER}/dna_data"
 
 # Paramètres PostgreSQL
-PG_USER="postgres"      # user système + user postgres
+PG_USER="postgres"      
 DB_NAME="dna_test"
 TABLE_NAME="dna_reads"
 
@@ -23,16 +18,12 @@ TABLE_NAME="dna_reads"
 SEQ_FILE="${DATA_DIR}/sequences.txt"
 SMALL_SEQ_FILE="${DATA_DIR}/small_sequences.txt"
 
-##############################################
 # Helper: run as postgres
-##############################################
 run_psql() {
   sudo -u "${PG_USER}" psql -v ON_ERROR_STOP=1 "$@"
 }
 
-##############################################
-# Step 1 — Install SRA Toolkit
-##############################################
+# Step 1 - Install SRA Toolkit
 echo "==> Installing SRA Toolkit (if needed)..."
 if ! command -v fastq-dump >/dev/null 2>&1; then
   sudo apt update
@@ -41,9 +32,7 @@ else
   echo "SRA Toolkit already installed."
 fi
 
-##############################################
-# Step 2 — Download SRA dataset
-##############################################
+# Step 2 - Download SRA dataset
 echo "==> Creating data directory and downloading SRA dataset..."
 mkdir -p "${DATA_DIR}"
 cd "${DATA_DIR}"
@@ -61,9 +50,7 @@ else
   echo "File ${SRA_ID}_pass.fastq.gz already exists, skipping download."
 fi
 
-##############################################
-# Step 3 — Extract only DNA sequences (A,C,G,T only)
-##############################################
+# Step 3 - Extract only DNA sequences (A,C,G,T only)
 echo "==> Extracting DNA sequences (ACGT only) to ${SEQ_FILE}..."
 
 # NR%4==2  : lignes séquence dans FASTQ
@@ -73,15 +60,12 @@ zcat "${SRA_ID}_pass.fastq.gz" \
   | awk 'NR%4==2 { seq=toupper($0); if (seq ~ /^[ACGT]+$/) print seq }' \
   > "${SEQ_FILE}"
 
-##############################################
-# Step 4 — Create smaller subset (already filtered)
-##############################################
+# Step 4 - Create smaller subset (already filtered)
+
 echo "==> Creating smaller subset: ${SMALL_SEQ_FILE} (100k sequences, ACGT only)..."
 head -n 100000 "${SEQ_FILE}" > "${SMALL_SEQ_FILE}"
 
-##############################################
-# Step 5 — Create database, extension, and table
-##############################################
+# Step 5 - Create database, extension, and table
 echo "==> Creating database ${DB_NAME} and table ${TABLE_NAME}..."
 
 # Create database if it doesn't exist
@@ -101,9 +85,7 @@ CREATE TABLE IF NOT EXISTS ${TABLE_NAME} (
 );
 EOF
 
-##############################################
-# Step 6 — Fix permissions and import sequences
-##############################################
+# Step 6 - Fix permissions and import sequences
 echo "==> Fixing file permissions for COPY FROM PROGRAM..."
 
 sudo chmod 644 "${SEQ_FILE}"

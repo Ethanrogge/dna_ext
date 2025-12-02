@@ -1,6 +1,4 @@
 -- Ce fichier Genere un dataset fictif pour tester notre extension 
--- j'arrive pas importer un vrai dataset de SRA pour l'instant
--- (merci gpt pour l'instant)
 
 -- Create the extension
 CREATE EXTENSION IF NOT EXISTS dna;
