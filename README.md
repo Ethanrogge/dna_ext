@@ -1,4 +1,4 @@
-# DNA Extension for PostgreSQL 🧬
+# DNA Extension for PostgreSQL
 
 This project is a PostgreSQL extension written in C that introduces three custom data types for DNA sequence analysis:
 
@@ -6,11 +6,11 @@ This project is a PostgreSQL extension written in C that introduces three custom
 - **kmer**: compact encoded subsequence (max length 32)
 - **qkmer**: query k-mer supporting IUPAC ambiguous bases
 
-## 🧩 Project Structure
+##  Project Structure
 
 
 
-## ⚙️ Build & Install
+##  Build & Install
 
 ```bash
 make
@@ -36,16 +36,16 @@ docker stop dna_demo_db
 docker rm dna_demo_db
 ```
 
-##📦. Importing Real Data from NCBI SRA
+## Importing Real Data from NCBI SRA
 
-### 📚 Purpose
+### Purpose
 
 This section explains how to import **real DNA sequences** from the **NCBI Sequence Read Archive (SRA)** into PostgreSQL.  
 These datasets are used to test the `dna` type on realistic genomic data.
 
 ---
 
-### 🧰 Step 1 — Install the SRA Toolkit
+### Step 1 — Install the SRA Toolkit
 
 Install the official NCBI tools used to download and extract reads:
 
@@ -61,13 +61,13 @@ cd ~/dna_data
 fastq-dump --split-spot --skip-technical --readids --read-filter pass --gzip SRR2584863
 ```
 
-### 🧩 Step 3 — Extract Only the DNA Sequences
+### Step 3 — Extract Only the DNA Sequences
 
 ```bash
 zcat SRR2584863.fastq.gz | awk 'NR%4==2' > sequences.txt
 ```
 
-### 🧱 Step 4 — Create the Database and Table
+### Step 4 — Create the Database and Table
 
 ```bash
 sudo -u postgres psql
@@ -82,7 +82,7 @@ CREATE TABLE dna_reads (
 );
 ```
 
-###📦 Step 5 — Import the Sequences
+### Step 5 — Import the Sequences
 
 ```bash
 sudo chmod 644 /home/username/dna_data/sequences.txt
@@ -94,13 +94,13 @@ COPY dna_reads(seq)
 FROM PROGRAM 'cat /home/ethan/dna_data/sequences.txt'
 WITH (FORMAT text);
 ```
-###⚡ Step 6 — Use a Smaller Subset (if Disk Space is Limited)
+### Step 6 — Use a Smaller Subset (if Disk Space is Limited)
 
 ```bash
 head -n 100000 sequences.txt > small_sequences.txt
 ```
 
-###🧹 Step 7 — Cleanup and Free Disk Space
+### Step 7 — Cleanup and Free Disk Space
 
 When testing is complete:
 

@@ -9,14 +9,14 @@
 typedef struct
 {
     int32   vl_len_;    /* varlena header */
-    int32   length;     /* longueur logique */
+    int32   length;     /* logical length */
     char    data[FLEXIBLE_ARRAY_MEMBER];
 } DNA;
 
 /*
- * Type kmer : 16 octets, alignement double
- *   - len : longueur logique (1..32)
- *   - value : encodage 2 bits/base
+ * Type kmer : 16 bytes, double alignment
+ *   - len : logical length (1..32)
+ *   - value : 2 bits per base encoding
  */
 typedef struct
 {
@@ -25,14 +25,14 @@ typedef struct
 } Kmer;
 
 /*
- * Type qkmer : 34 octets, alignement char
- *   length = longueur logique (1..32)
- *   data   = motif IUPAC (A,C,G,T,R,Y,N) + '\0' possible
+ * Type qkmer : 34 bytes, char alignment
+ *   length = logical length (1..32)
+ *   data   =  IUPAC (A,C,G,T,R,Y,N) + '\0' eventuel
  */
 typedef struct
 {
-    uint8   length;     /* 1 octet */
-    char    data[33];   /* 33 = 32 bases max + '\0' éventuel */
+    uint8   length;     /* 1 byte*/
+    char    data[33];   /* 33 = 32 bases max + '\0' eventuel */
 } Qkmer;
 
 #endif /* SEQUENCES_H */

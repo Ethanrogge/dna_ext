@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# ID SRA à télécharger
+# ID of the SRA dataset to download
 SRA_ID="SRR2584863"
 
 LINUX_USER="${SUDO_USER:-$USER}"
 
-# Répertoire où stocker les données FASTQ/texte
+# Data directory
 DATA_DIR="/home/${LINUX_USER}/dna_data"
 
-# Paramètres PostgreSQL
+# Database parameters
 PG_USER="postgres"      
 DB_NAME="dna_test"
 TABLE_NAME="dna_reads"
 
-# Fichiers de sortie
+# Output files
 SEQ_FILE="${DATA_DIR}/sequences.txt"
 SMALL_SEQ_FILE="${DATA_DIR}/small_sequences.txt"
 
@@ -53,9 +53,9 @@ fi
 # Step 3 - Extract only DNA sequences (A,C,G,T only)
 echo "==> Extracting DNA sequences (ACGT only) to ${SEQ_FILE}..."
 
-# NR%4==2  : lignes séquence dans FASTQ
-# toupper  : tout en majuscule
-# /^[ACGT]+$/ : on ne garde que les lignes contenant uniquement A,C,G,T
+# NR%4==2  : sequence lines in FASTQ
+# toupper  : convert to uppercase
+# /^[ACGT]+$/ : filter lines with only A,C,G,T
 zcat "${SRA_ID}_pass.fastq.gz" \
   | awk 'NR%4==2 { seq=toupper($0); if (seq ~ /^[ACGT]+$/) print seq }' \
   > "${SEQ_FILE}"

@@ -1,11 +1,6 @@
 
 -- demo_real.sql
--- Demo de l’extension DNA sur données réelles (SRR2584863)
---
--- Hypothèses :
---   - Extension "dna" installée (CREATE EXTENSION dna;)
---   - Table réelle : dna_reads(id SERIAL?, seq dna)
---       (créée/importée par import_real_data.sh)
+-- Demo of dna extension with real dataset(SRR2584863)
 
 \echo '0. Setup : extension et info de base'
 
