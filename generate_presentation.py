@@ -3,6 +3,7 @@
 Generate PowerPoint presentation for DNA Extension project
 """
 
+import os
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.enum.text import PP_ALIGN
@@ -463,7 +464,9 @@ def main():
     print("Generating DNA Extension PowerPoint presentation...")
     prs = create_presentation()
     
-    output_file = "/home/runner/work/dna_ext/dna_ext/DNA_Extension_Presentation.pptx"
+    # Use relative path from script location
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    output_file = os.path.join(script_dir, "DNA_Extension_Presentation.pptx")
     prs.save(output_file)
     
     print(f"✅ Presentation created successfully!")
