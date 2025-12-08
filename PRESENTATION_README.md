@@ -162,7 +162,7 @@ Feel free to use and modify for your presentations.
 
 ---
 
-**Created:** December 2025
+**Created:** December 2024
 **Language:** English
 **Format:** PowerPoint (PPTX) and Markdown (MD)
 **Slides:** 22

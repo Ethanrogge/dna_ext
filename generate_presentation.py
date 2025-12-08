@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
 """
 Generate PowerPoint presentation for DNA Extension project
+
+Dependencies:
+    - python-pptx: Install with 'pip install python-pptx'
+
+Usage:
+    python3 generate_presentation.py
+
+Output:
+    Creates DNA_Extension_Presentation.pptx in the same directory as this script
 """
 
 import os
@@ -10,7 +19,12 @@ from pptx.enum.text import PP_ALIGN
 from pptx.dml.color import RGBColor
 
 def create_presentation():
-    """Create the DNA Extension PowerPoint presentation"""
+    """
+    Create the DNA Extension PowerPoint presentation with 22 slides
+    
+    Returns:
+        Presentation: A python-pptx Presentation object with all slides configured
+    """
     prs = Presentation()
     prs.slide_width = Inches(10)
     prs.slide_height = Inches(7.5)
