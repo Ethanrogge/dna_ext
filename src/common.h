@@ -8,5 +8,6 @@
 
 bool is_valid_dna_char(char c);
 void normalize_dna(char *s);
+bool is_valid_iupac(char c);
 extern bool is_valid_iupac(char c);
 #endif
