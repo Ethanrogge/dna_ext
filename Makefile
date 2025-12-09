@@ -7,3 +7,6 @@ DATA = sql/dna--1.0.sql
 PG_CONFIG = pg_config
 PGXS := $(shell $(PG_CONFIG) --pgxs)
 include $(PGXS)
+
+run :
+	docker exec dna_ext_demo psql -U postgres -d dna_demo -f /demo_complete.sql

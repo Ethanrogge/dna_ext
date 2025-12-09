@@ -157,7 +157,6 @@ CREATE INDEX real_kmer_spgist_idx
 
 ANALYZE real_kmer_index_demo;
 
-SELCT * FROM real_kmer_index_demo
 -- Force PostgreSQL to use index rather than seq scan
 SET enable_seqscan = off;
 
